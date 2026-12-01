@@ -1,0 +1,35 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portal Orang Tua</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;min-height:100vh;background:linear-gradient(135deg,#071d3a,#0f4c8a 45%,#5fb0ee 80%,#a8d8fa) fixed;color:#203047;display:flex;justify-content:center;padding:16px}
+.w{width:100%;max-width:520px}.c{background:#fff;border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 8px 24px #0003}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:14px 0 8px}small,.m{color:#718198}
+input,button{width:100%;padding:12px;border-radius:10px;border:1px solid #cdd8e5;font-size:16px;margin-top:8px}
+button{background:#1769aa;color:#fff;border:0;font-weight:600;cursor:pointer}button.o{background:#fff;color:#1769aa;border:1px solid #1769aa}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.s{text-align:center;border-radius:10px;padding:10px 4px;background:#f4f7fb;font-size:12px}.s b{display:block;font-size:20px}
+.r{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #e3ebf4;font-size:14px}
+.b{padding:2px 9px;border-radius:12px;color:#fff;font-size:12px}.err{color:#c0392b;margin-top:8px;font-size:14px}.hid{display:none}
+</style></head><body><div class="w">
+<form id="L" class="c"><h1 id="sc">Portal Orang Tua</h1><small>Lihat kehadiran dan nilai ananda. Masukkan NISN dan PIN dari sekolah.</small>
+<input id="n" inputmode="numeric" placeholder="NISN ananda" autocomplete="off" required>
+<input id="p" type="password" inputmode="numeric" placeholder="PIN (6 digit)" autocomplete="off" required>
+<button id="go">Masuk</button><div id="e" class="err"></div></form>
+<div id="D" class="hid"></div></div>
+<script>
+const API="https://script.google.com/macros/s/AKfycbw5twiA-9O8uPOUvR5d1xNgqEXzms9X_eFUNEdP4TxV-dT-mJnzfnyrAEBFyA_ebCq4Xg/exec"; // URL deployment Code.gs
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COL={Hadir:"#1b9a63",Terlambat:"#d98a00",Sakit:"#2486c8",Izin:"#6f5ad6",Alpa:"#c0392b"};
+const tgl=d=>new Date(d+"T00:00").toLocaleDateString("id-ID",{weekday:"short",day:"numeric",month:"short",year:"numeric"});
+$("L").onsubmit=async ev=>{ev.preventDefault();$("e").textContent="";$("go").disabled=true;$("go").textContent="Memeriksa…";
+ try{let r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action:"login",nisn:$("n").value.trim(),pin:$("p").value.trim()})}).then(x=>x.json());
+  if(!r.ok)throw Error(r.msg);show(r.data)}catch(x){$("e").textContent=x.message==="Failed to fetch"?"Tidak dapat terhubung. Periksa internet Anda.":x.message}
+ $("go").disabled=false;$("go").textContent="Masuk";$("p").value=""};
+function show(d){let a=(d.att||[]).slice().sort((x,y)=>y.d.localeCompare(x.d)),c={Hadir:0,Terlambat:0,Sakit:0,Izin:0,Alpa:0};a.forEach(x=>c[x.s]!==undefined&&c[x.s]++);
+ let tot=a.length,pct=tot?Math.round((c.Hadir+c.Terlambat)/tot*100):0;
+ $("L").classList.add("hid");$("D").classList.remove("hid");
+ $("D").innerHTML=`<div class="c"><small>${esc(d.school)}</small><h1>${esc(d.name)}</h1><span class="m">Kelas ${esc(d.kelas)}</span>
+ <h2>Ringkasan Kehadiran · ${pct}% hadir</h2><div class="g">${Object.keys(c).map(k=>`<div class="s"><b style="color:${COL[k]}">${c[k]}</b>${k}</div>`).join("")}<div class="s"><b>${tot}</b>Tercatat</div></div>
+ <h2>Riwayat Terbaru</h2>${a.slice(0,30).map(x=>`<div class="r"><span>${tgl(x.d)}${x.t?` <small>${esc(x.t)}</small>`:""}</span><span class="b" style="background:${COL[x.s]||"#718198"}">${esc(x.s)}</span></div>`).join("")||"<small>Belum ada data.</small>"}
+ <h2>Nilai Terbaru</h2>${(d.scores||[]).slice(-10).reverse().map(x=>`<div class="r"><span>${esc(x.sub)}<small> · ${esc(x.d)}</small></span><b>${esc(x.n)}</b></div>`).join("")||"<small>Belum ada nilai.</small>"}
+ <small class="m">Data diperbarui sekolah: ${d.updated?new Date(d.updated).toLocaleString("id-ID"):"-"}</small>
+ <button class="o" onclick="location.reload()">Keluar</button></div>`}
+</script></body></html>
